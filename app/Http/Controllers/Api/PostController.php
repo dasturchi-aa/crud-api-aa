@@ -3,42 +3,70 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Post;
+use Illuminate\Http\Request;
 
 class PostController extends Controller
 {
     public function index()
     {
-        return Post::all();
+        return response()->json(Post::latest()->get());
     }
+
 
     public function store(Request $request)
     {
-        $request->validate([
-            'title' => 'required',
-            'content' => 'required'
+        $data = $request->validate([
+            'title' => 'required|string',
+            'body' => 'required|string'
         ]);
 
-        return Post::create($request->all());
+        $post = Post::create($data);
+        
+
+        return response()->json($post, 201);
     }
 
     public function show($id)
     {
-        return Post::findOrFail($id);
+        $post = Post::find($id);
+
+        if (!$post) {
+            return response()->json(['error' => 'Not found'], 404);
+        }
+
+        return response()->json($post);
     }
 
     public function update(Request $request, $id)
     {
-        $post = Post::findOrFail($id);
-        $post->update($request->all());
+        $post = Post::find($id);
 
-        return $post;
+        if (!$post) {
+            return response()->json(['error' => 'Not found'], 404);
+        }
+
+        $data = $request->validate([
+            'title' => 'required|string',
+            'body' => 'required|string'
+        ]);
+
+        $post->update($data);
+
+        return response()->json($post);
     }
 
     public function destroy($id)
     {
-        Post::destroy($id);
-        return ['message' => 'Deleted'];
+        $post = Post::find($id);
+
+        if (!$post) {
+            return response()->json(['error' => 'Not found'], 404);
+        }
+
+        $post->delete();
+
+        return response()->json(['message' => 'Deleted']);
     }
+
 }
